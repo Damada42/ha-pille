@@ -17,11 +17,28 @@
       },
       "open_doses": {
         "default": "mdi:pill"
+      },
+      "order_status": {
+        "default": "mdi:script-text-outline"
+      },
+      "open_orders": {
+        "default": "mdi:cube-send"
       }
     },
     "calendar": {
       "doses": {
         "default": "mdi:calendar-heart"
+      }
+    },
+    "button": {
+      "order_requested": {
+        "default": "mdi:send-check"
+      },
+      "order_ready": {
+        "default": "mdi:script-text"
+      },
+      "order_received": {
+        "default": "mdi:package-variant-closed-check"
       }
     }
   },
@@ -40,6 +57,12 @@
     },
     "get_log": {
       "service": "mdi:text-box-outline"
+    },
+    "get_orders": {
+      "service": "mdi:script-text-outline"
+    },
+    "update_order": {
+      "service": "mdi:arrow-right-bold"
     }
   }
 }

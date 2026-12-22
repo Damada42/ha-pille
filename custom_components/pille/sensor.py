@@ -15,10 +15,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import PilleConfigEntry
-from .entity import MedicationEntity, PersonEntity
+from .entity import DoctorEntity, MedicationEntity, PersonEntity, PilleEntity
 from .manager import PilleManager
-from .models import Medication
-from .texts import format_quantity, plural
+from .models import Medication, Order, OrderStatus
+from .texts import format_quantity, item_list, plural
 
 
 async def async_setup_entry(
@@ -38,6 +38,11 @@ async def async_setup_entry(
             [NextDoseSensor(manager, person), OpenDosesSensor(manager, person)],
             config_subentry_id=person.id,
         )
+    for doctor in manager.replicator.doctors.values():
+        async_add_entities(
+            [OrderStatusSensor(manager, doctor)], config_subentry_id=doctor.id
+        )
+    async_add_entities([OpenOrdersSensor(manager, entry.entry_id)])
 
 
 class StockSensor(MedicationEntity, SensorEntity):
@@ -113,4 +118,72 @@ class OpenDosesSensor(PersonEntity, SensorEntity):
                 }
                 for dose in self._manager.open_doses(self.person_id)
             ]
+        }
+
+
+STATUS_NONE = "none"
+STATUS_PROBLEM = "problem"
+
+
+def _describe(order: Order) -> dict[str, Any]:
+    """Return an order by display names."""
+    return {
+        "order_id": order.id,
+        "status": STATUS_PROBLEM if order.problem else order.status.value,
+        "items": item_list(order.items, display=True),
+        "automatic": order.automatic,
+        "unconfirmed": order.unconfirmed,
+        "since": order.changed_at.isoformat(),
+    }
+
+
+class OrderStatusSensor(DoctorEntity, SensorEntity):
+    """How far the oldest open order of a doctor is."""
+
+    _attr_translation_key = "order_status"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = [
+        STATUS_NONE,
+        STATUS_PROBLEM,
+        OrderStatus.DUE.value,
+        OrderStatus.APPROVED.value,
+        OrderStatus.REQUESTED.value,
+        OrderStatus.READY.value,
+    ]
+
+    @property
+    def native_value(self) -> str:
+        """Return the state, a problem first."""
+        orders = self._manager.replicator.open_orders(self.doctor_id)
+        if any(order.problem for order in orders):
+            return STATUS_PROBLEM
+        return orders[0].status.value if orders else STATUS_NONE
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """List the open orders."""
+        orders = self._manager.replicator.open_orders(self.doctor_id)
+        return {"orders": [_describe(order) for order in orders]}
+
+
+class OpenOrdersSensor(PilleEntity, SensorEntity):
+    """How many orders and purchases are open."""
+
+    _attr_translation_key = "open_orders"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, manager: PilleManager, entry_id: str) -> None:
+        """Initialize."""
+        super().__init__(manager, entry_id, "PILLE")
+
+    @property
+    def native_value(self) -> int:
+        """Return the number."""
+        return len(self._manager.replicator.open_orders())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """List them."""
+        return {
+            "orders": [_describe(o) for o in self._manager.replicator.open_orders()]
         }

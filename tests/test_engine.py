@@ -175,7 +175,11 @@ async def test_low_then_empty(
     await press(hass, pushes[0], TAKEN)
     assert value(hass, low) == "on"
     assert hass.states.get(STOCK).attributes["icon"] == "mdi:alert"
-    assert "Testomed 10 mg reicht noch 2 Tage" in titles(pushes)
+    shopping = [p for p in pushes if p.data.get("title", "").startswith("Einkaufen")]
+    assert len(shopping) == 1
+    assert shopping[0].data["title"] == "Einkaufen: Testomed 10 mg, 1 Packung"
+    assert shopping[0].data["message"].startswith("Alarmstufe Gelb.")
+    assert shopping[0].data["message"].endswith("Der Vorrat reicht noch 2 Tage.")
 
     pushes.clear()
     await clock(8, days=1)
@@ -183,7 +187,8 @@ async def test_low_then_empty(
     await press(hass, pushes[0], TAKEN)
     # One tablet left for the next dose: low, but not empty.
     assert value(hass, "binary_sensor.pharmageddon") == "off"
-    assert titles(pushes) == [REMINDER, CLEAR, CONFIRMED]
+    shopping_again = "Einkaufen: Testomed 10 mg, 1 Packung"
+    assert titles(pushes) == [REMINDER, shopping_again, CLEAR, CONFIRMED]
 
     pushes.clear()
     await clock(8, days=1)

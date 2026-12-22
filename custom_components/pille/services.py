@@ -21,6 +21,8 @@ import voluptuous as vol
 
 from .const import DOMAIN
 from .manager import PilleManager
+from .models import Order
+from .replicator import Step
 
 ATTR_PERSON = "person"
 ATTR_MEDICATION = "medication"
@@ -28,12 +30,17 @@ ATTR_DOSE_ID = "dose_id"
 ATTR_AMOUNT = "amount"
 ATTR_START = "start"
 ATTR_END = "end"
+ATTR_ORDER_ID = "order_id"
+ATTR_STEP = "step"
+ATTR_REVISION = "revision"
 
 SERVICE_CONFIRM = "confirm_dose"
 SERVICE_SKIP = "skip_dose"
 SERVICE_UNDO = "undo_dose"
 SERVICE_SET_STOCK = "set_stock"
 SERVICE_GET_LOG = "get_log"
+SERVICE_GET_ORDERS = "get_orders"
+SERVICE_UPDATE_ORDER = "update_order"
 
 DOSE_SCHEMA = vol.All(
     vol.Schema(
@@ -57,6 +64,14 @@ GET_LOG_SCHEMA = vol.Schema(
         vol.Required(ATTR_PERSON): cv.entity_id,
         vol.Optional(ATTR_START): cv.datetime,
         vol.Optional(ATTR_END): cv.datetime,
+    }
+)
+
+UPDATE_ORDER_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_ORDER_ID): cv.string,
+        vol.Required(ATTR_STEP): vol.In([step.value for step in Step]),
+        vol.Optional(ATTR_REVISION): cv.string,
     }
 )
 
@@ -152,6 +167,78 @@ def async_setup_services(hass: HomeAssistant) -> None:
             ]
         }
 
+    async def visible_orders(manager: PilleManager, call: ServiceCall) -> list[Order]:
+        """Return the open orders the caller may see.
+
+        Administrators and automations see all, a linked user only orders without
+        medication of others.
+        """
+        orders = manager.replicator.open_orders()
+        if not call.context.user_id:
+            return orders
+        user = await hass.auth.async_get_user(call.context.user_id)
+        if user is None:
+            raise Unauthorized(context=call.context)
+        if user.is_admin:
+            return orders
+        own = {p.id for p in manager.persons.values() if p.ha_user == user.id}
+        if not own:
+            raise Unauthorized(context=call.context)
+        return [order for order in orders if own.issuperset(order.person_ids)]
+
+    async def get_orders(call: ServiceCall) -> ServiceResponse:
+        manager = _manager(hass)
+        replicator = manager.replicator
+        result = []
+        for order in await visible_orders(manager, call):
+            letter = replicator.letter(order)
+            result.append(
+                {
+                    "order_id": order.id,
+                    "status": order.status.value,
+                    "problem": order.problem.value if order.problem else None,
+                    "automatic": order.automatic,
+                    "unconfirmed": order.unconfirmed,
+                    "doctor": order.doctor_name,
+                    "persons": replicator.person_names(order),
+                    "items": [
+                        {
+                            "medication": item.name,
+                            "packages": item.packages,
+                            "amount": float(item.amount),
+                            "unit": item.unit,
+                            "received": (
+                                None if item.received is None else float(item.received)
+                            ),
+                        }
+                        for item in order.items
+                    ],
+                    "channel": letter.channel.value,
+                    "recipient": letter.recipient,
+                    "subject": letter.subject,
+                    "body": letter.body,
+                    "revision": letter.revision,
+                    "steps": [step.value for step in replicator.steps(order)],
+                }
+            )
+        return {"orders": result}
+
+    async def update_order(call: ServiceCall) -> None:
+        manager = _manager(hass)
+        order_id, step = call.data[ATTR_ORDER_ID], Step(call.data[ATTR_STEP])
+        if order_id not in {o.id for o in await visible_orders(manager, call)}:
+            raise _error("order_unknown")
+        if step is Step.APPROVE:
+            if (revision := call.data.get(ATTR_REVISION)) is None:
+                raise _error("revision_required")
+            done = await manager.replicator.async_approve(order_id, revision)
+        else:
+            done = await manager.replicator.async_step(order_id, step)
+        if not done:
+            raise _error("step_not_possible")
+        if step is Step.APPROVE and manager.data.orders[order_id].problem:
+            raise _error("order_not_sent")
+
     register = hass.services.async_register
     register(DOMAIN, SERVICE_CONFIRM, confirm, DOSE_SCHEMA)
     register(DOMAIN, SERVICE_SKIP, skip, DOSE_SCHEMA)
@@ -162,5 +249,13 @@ def async_setup_services(hass: HomeAssistant) -> None:
         SERVICE_GET_LOG,
         get_log,
         GET_LOG_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+    register(DOMAIN, SERVICE_UPDATE_ORDER, update_order, UPDATE_ORDER_SCHEMA)
+    register(
+        DOMAIN,
+        SERVICE_GET_ORDERS,
+        get_orders,
+        vol.Schema({}),
         supports_response=SupportsResponse.ONLY,
     )

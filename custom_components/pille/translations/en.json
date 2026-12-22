@@ -13,14 +13,51 @@
   "options": {
     "step": {
       "init": {
-        "title": "Intervals",
+        "title": "PILLE",
+        "menu_options": {
+          "orders": "Replicator: open orders",
+          "settings": "Settings"
+        }
+      },
+      "settings": {
+        "title": "Settings",
         "data": {
           "snooze_minutes": "\"Later\" reminds after",
           "repeat_minutes": "Escalation repeats every",
           "missed_after_hours": "Count as missed after",
-          "alarm_chain_minutes": "Wait for another alarm up to"
+          "alarm_chain_minutes": "Wait for another alarm up to",
+          "mail_service": "Google account for orders",
+          "mail_draft": "Only create a draft in Gmail"
+        },
+        "data_description": {
+          "mail_service": "From the Google Mail integration. Without an account PILLE shows the text to copy.",
+          "mail_draft": "You send the mail yourself. This turns automatic orders off."
         }
+      },
+      "orders": {
+        "title": "Open orders",
+        "data": {
+          "order": "Order"
+        }
+      },
+      "order": {
+        "title": "Order",
+        "description": "{details}",
+        "data": {
+          "step": "Next step"
+        }
+      },
+      "received": {
+        "title": "Picked up",
+        "description": "How much did you actually get? The stock grows by these amounts."
       }
+    },
+    "abort": {
+      "no_orders": "Nothing to order. The replicator is bored.",
+      "order_changed": "The order has changed in the meantime. Nothing was sent or booked. Please open it again.",
+      "order_updated": "Done.",
+      "order_not_sent": "The mail was not sent. Check the address and the Google account, then approve the order again.",
+      "order_unknown": "It is unclear whether the mail was sent. Look into the sent folder before you send it again."
     }
   },
   "config_subentries": {
@@ -113,11 +150,26 @@
             "prescription": "Only over-the-counter medication can be shared by several persons.",
             "min_stock": "Below this the medication is marked."
           }
+        },
+        "reorder": {
+          "title": "Reordering",
+          "description": "Over-the-counter medication goes on the shopping list, prescriptions go to the doctor.",
+          "data": {
+            "packages": "Packages per order",
+            "buffer_days": "Buffer",
+            "doctor": "Doctor",
+            "automatic": "Order automatically"
+          },
+          "data_description": {
+            "buffer_days": "How many days the stock should last beyond the doctor's lead time.",
+            "automatic": "PILLE mails the doctor without approval, between 08:00 and 20:00. You have to confirm the message afterwards."
+          }
         }
       },
       "error": {
         "name_required": "Please enter a name.",
-        "prescription_shared": "Prescription medication belongs to exactly one person. Add a separate entry for the second person."
+        "prescription_shared": "Prescription medication belongs to exactly one person. Add a separate entry for the second person.",
+        "automatic_needs_mail": "Automatic orders need a doctor who takes orders by mail."
       },
       "abort": {
         "reconfigure_successful": "Saved."
@@ -198,6 +250,78 @@
         "reconfigure_successful": "Saved.",
         "person_and_medication_first": "Add a person and a medication first."
       }
+    },
+    "doctor": {
+      "entry_type": "Doctor",
+      "initiate_flow": {
+        "user": "Add doctor",
+        "reconfigure": "Change doctor"
+      },
+      "step": {
+        "user": {
+          "title": "Doctor",
+          "description": "How do you get prescriptions from this doctor?",
+          "data": {
+            "name": "Name",
+            "method": "Way to order",
+            "email": "Mail address",
+            "phone": "Phone",
+            "form_url": "Address of the form",
+            "lead_days": "Lead time",
+            "address": "Address",
+            "hours": "Office hours",
+            "vacation_from": "Vacation from",
+            "vacation_to": "Vacation until",
+            "subject": "Subject of the mail",
+            "template": "Text of the mail"
+          },
+          "data_description": {
+            "name": "Also used in the salutation, for example \"Dr. Muster\".",
+            "form_url": "PILLE only shows the link and the texts to copy. You fill it in yourself.",
+            "lead_days": "How long it takes from the order to the prescription. Vacation is added.",
+            "template": "Placeholders: arzt, personen and medikamente, each in curly brackets. The list of medication is required."
+          }
+        },
+        "reconfigure": {
+          "title": "Doctor",
+          "description": "How do you get prescriptions from this doctor?",
+          "data": {
+            "name": "Name",
+            "method": "Way to order",
+            "email": "Mail address",
+            "phone": "Phone",
+            "form_url": "Address of the form",
+            "lead_days": "Lead time",
+            "address": "Address",
+            "hours": "Office hours",
+            "vacation_from": "Vacation from",
+            "vacation_to": "Vacation until",
+            "subject": "Subject of the mail",
+            "template": "Text of the mail"
+          },
+          "data_description": {
+            "name": "Also used in the salutation, for example \"Dr. Muster\".",
+            "form_url": "PILLE only shows the link and the texts to copy. You fill it in yourself.",
+            "lead_days": "How long it takes from the order to the prescription. Vacation is added.",
+            "template": "Placeholders: arzt, personen and medikamente, each in curly brackets. The list of medication is required."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Please enter a name.",
+        "email_required": "This way to order needs a mail address.",
+        "phone_required": "This way to order needs a phone number.",
+        "form_required": "This way to order needs the address of the form.",
+        "invalid_email": "This is not a single valid mail address.",
+        "invalid_url": "Please enter a complete web address.",
+        "vacation_incomplete": "Please enter both start and end of the vacation.",
+        "end_before_start": "The end is before the start.",
+        "unknown_placeholder": "This placeholder does not exist. Allowed are arzt, personen and medikamente.",
+        "medication_missing": "The placeholder for the medication is missing."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
     }
   },
   "selector": {
@@ -223,6 +347,28 @@
         "fri": "Friday",
         "sat": "Saturday",
         "sun": "Sunday"
+      }
+    },
+    "step": {
+      "options": {
+        "approve_mail": "Approve and send the mail now",
+        "approve_draft": "Approve and create a draft in Gmail",
+        "approve_copy": "Approve, I will send the text myself",
+        "approve_phone": "Approve, I will call",
+        "approve_form": "Approve, I will fill in the form",
+        "approve": "Approve",
+        "confirm": "Confirm the order",
+        "requested": "Has been requested",
+        "ready": "Prescription is ready",
+        "received": "Picked up or bought",
+        "cancel": "Cancel (does not recall a sent mail)"
+      }
+    },
+    "method": {
+      "options": {
+        "mail": "Mail",
+        "phone": "Phone",
+        "form": "Web form"
       }
     }
   },
@@ -252,6 +398,31 @@
       },
       "open_doses": {
         "name": "Open doses"
+      },
+      "order_status": {
+        "name": "Order status",
+        "state": {
+          "none": "No order",
+          "problem": "Problem",
+          "due": "To be ordered",
+          "approved": "Approved",
+          "requested": "Requested",
+          "ready": "Prescription ready"
+        }
+      },
+      "open_orders": {
+        "name": "Replicator"
+      }
+    },
+    "button": {
+      "order_requested": {
+        "name": "Requested"
+      },
+      "order_ready": {
+        "name": "Prescription ready"
+      },
+      "order_received": {
+        "name": "Picked up as ordered"
       }
     }
   },
@@ -329,6 +500,28 @@
           "description": "Default: now."
         }
       }
+    },
+    "get_orders": {
+      "name": "Get orders",
+      "description": "Returns open orders with real names and the text. Only for administrators and linked users."
+    },
+    "update_order": {
+      "name": "Update order",
+      "description": "Takes an order one step further. Approving sends the mail if the doctor takes mails.",
+      "fields": {
+        "order_id": {
+          "name": "Order ID",
+          "description": "From the action \"Get orders\"."
+        },
+        "step": {
+          "name": "Step",
+          "description": "The order lists the steps that are possible right now."
+        },
+        "revision": {
+          "name": "Revision",
+          "description": "Only for approving. Proves that exactly the retrieved text is approved."
+        }
+      }
     }
   },
   "exceptions": {
@@ -349,6 +542,18 @@
     },
     "nothing_to_undo": {
       "message": "There is nothing to undo."
+    },
+    "order_unknown": {
+      "message": "There is no such open order."
+    },
+    "revision_required": {
+      "message": "Approving needs the revision from \"Get orders\"."
+    },
+    "step_not_possible": {
+      "message": "This step is not possible, or the text has changed."
+    },
+    "order_not_sent": {
+      "message": "Approved, but sending failed or is unclear."
     }
   },
   "issues": {

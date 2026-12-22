@@ -7,7 +7,7 @@ from homeassistant.helpers.entity import Entity
 
 from .const import DOMAIN
 from .manager import PilleManager
-from .models import Medication, Person
+from .models import Doctor, Medication, Person
 
 
 class PilleEntity(Entity):
@@ -51,3 +51,12 @@ class MedicationEntity(PilleEntity):
         super().__init__(manager, medication.id, medication.display_name)
         self.medication_id = medication.id
         self._medication = medication
+
+
+class DoctorEntity(PilleEntity):
+    """An entity of a doctor."""
+
+    def __init__(self, manager: PilleManager, doctor: Doctor) -> None:
+        """Initialize."""
+        super().__init__(manager, doctor.id, doctor.name)
+        self.doctor_id = doctor.id
