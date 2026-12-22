@@ -1,0 +1,360 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up PILLE",
+        "description": "PILLE reminds, counts and grumbles. It is not a medical device and must not be your only safeguard: if Home Assistant, the network or the phone fails, there is no reminder. Dosages are up to your doctor or pharmacist.\n\nNext, add a person, then a medication, then a plan."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "PILLE is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Intervals",
+        "data": {
+          "snooze_minutes": "\"Later\" reminds after",
+          "repeat_minutes": "Escalation repeats every",
+          "missed_after_hours": "Count as missed after",
+          "alarm_chain_minutes": "Wait for another alarm up to"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "person": {
+      "entry_type": "Person",
+      "initiate_flow": {
+        "user": "Add person",
+        "reconfigure": "Change person"
+      },
+      "step": {
+        "user": {
+          "title": "Person",
+          "description": "Who takes something, and which phones get the notifications?",
+          "data": {
+            "name": "Name",
+            "notify": "Phones",
+            "alarm_sensor": "Alarm sensor (Android only)",
+            "ha_user": "Home Assistant user",
+            "show_on_lock_screen": "Show content on the lock screen"
+          },
+          "data_description": {
+            "notify": "Phones with the Home Assistant companion app.",
+            "alarm_sensor": "The \"Next alarm\" sensor of the companion app. Allow only the clock app there.",
+            "ha_user": "Besides administrators, this user may read the person's log."
+          }
+        },
+        "reconfigure": {
+          "title": "Person",
+          "description": "Who takes something, and which phones get the notifications?",
+          "data": {
+            "name": "Name",
+            "notify": "Phones",
+            "alarm_sensor": "Alarm sensor (Android only)",
+            "ha_user": "Home Assistant user",
+            "show_on_lock_screen": "Show content on the lock screen"
+          },
+          "data_description": {
+            "notify": "Phones with the Home Assistant companion app.",
+            "alarm_sensor": "The \"Next alarm\" sensor of the companion app. Allow only the clock app there.",
+            "ha_user": "Besides administrators, this user may read the person's log."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Please enter a name.",
+        "notify_required": "Please pick at least one phone."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "medication": {
+      "entry_type": "Medication",
+      "initiate_flow": {
+        "user": "Add medication",
+        "reconfigure": "Change medication"
+      },
+      "step": {
+        "user": {
+          "title": "Medication",
+          "data": {
+            "name": "Name",
+            "strength": "Strength, for example 10 mg",
+            "display_name": "Display name in Home Assistant",
+            "prescription": "Prescription only",
+            "unit": "Unit",
+            "package_size": "Package size",
+            "min_stock": "Minimum stock",
+            "initial_stock": "Current stock"
+          },
+          "data_description": {
+            "display_name": "Sensors and calendar only show this name. Leave empty for a neutral name.",
+            "prescription": "Only over-the-counter medication can be shared by several persons.",
+            "min_stock": "Below this the medication is marked."
+          }
+        },
+        "reconfigure": {
+          "title": "Medication",
+          "data": {
+            "name": "Name",
+            "strength": "Strength, for example 10 mg",
+            "display_name": "Display name in Home Assistant",
+            "prescription": "Prescription only",
+            "unit": "Unit",
+            "package_size": "Package size",
+            "min_stock": "Minimum stock"
+          },
+          "data_description": {
+            "display_name": "Sensors and calendar only show this name. Leave empty for a neutral name.",
+            "prescription": "Only over-the-counter medication can be shared by several persons.",
+            "min_stock": "Below this the medication is marked."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Please enter a name.",
+        "prescription_shared": "Prescription medication belongs to exactly one person. Add a separate entry for the second person."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    },
+    "plan": {
+      "entry_type": "Plan",
+      "initiate_flow": {
+        "user": "Add plan",
+        "reconfigure": "Change plan"
+      },
+      "step": {
+        "user": {
+          "title": "Plan",
+          "description": "Only enter what your doctor, pharmacist or the leaflet says. PILLE does not check dosages.",
+          "data": {
+            "person": "Person",
+            "medication": "Medication",
+            "dose": "Amount per dose",
+            "rhythm": "Rhythm",
+            "timing": "Time",
+            "escalation": "Escalation: keep repeating",
+            "loud": "Repeats ring in silent mode"
+          },
+          "data_description": {
+            "dose": "In the unit of the medication, fractions are allowed.",
+            "loud": "Only with escalation. Per the documentation not with local push."
+          }
+        },
+        "reconfigure": {
+          "title": "Plan",
+          "description": "Only enter what your doctor, pharmacist or the leaflet says. PILLE does not check dosages.",
+          "data": {
+            "person": "Person",
+            "medication": "Medication",
+            "dose": "Amount per dose",
+            "rhythm": "Rhythm",
+            "timing": "Time",
+            "escalation": "Escalation: keep repeating",
+            "loud": "Repeats ring in silent mode"
+          },
+          "data_description": {
+            "dose": "In the unit of the medication, fractions are allowed.",
+            "loud": "Only with escalation. Per the documentation not with local push."
+          }
+        },
+        "details": {
+          "title": "Days and times",
+          "data": {
+            "weekdays": "Weekdays",
+            "interval_days": "Every x days",
+            "start_date": "Start",
+            "end_date": "End",
+            "times": "Times",
+            "alarm_minutes": "Minutes after the alarm",
+            "alarm_from": "Alarm counts from",
+            "alarm_to": "Alarm counts until",
+            "alarm_latest": "Remind at the latest at"
+          },
+          "data_description": {
+            "times": "Pick from the list or type HH:MM.",
+            "alarm_minutes": "The last ring counts, also when snoozing.",
+            "alarm_latest": "Without an alarm the reminder comes at this time."
+          }
+        }
+      },
+      "error": {
+        "prescription_shared": "Prescription medication belongs to exactly one person. Add a separate entry for the second person.",
+        "no_alarm_sensor": "This person has no alarm sensor.",
+        "weekday_required": "Please pick at least one weekday.",
+        "end_before_start": "The end is before the start.",
+        "invalid_time": "Please enter times as HH:MM, for example 08:30.",
+        "time_required": "Please enter at least one time.",
+        "window_empty": "The window must end after it starts.",
+        "latest_before_window": "The latest time must be after the window starts."
+      },
+      "abort": {
+        "reconfigure_successful": "Saved.",
+        "person_and_medication_first": "Add a person and a medication first."
+      }
+    }
+  },
+  "selector": {
+    "rhythm": {
+      "options": {
+        "daily": "Daily",
+        "weekdays": "Certain weekdays",
+        "interval": "Every x days"
+      }
+    },
+    "timing": {
+      "options": {
+        "fixed": "Fixed times",
+        "alarm": "After the phone alarm (Android)"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pharmageddon": {
+        "name": "Pharmageddon"
+      },
+      "low_stock": {
+        "name": "Low stock"
+      }
+    },
+    "calendar": {
+      "doses": {
+        "name": "Doses"
+      }
+    },
+    "sensor": {
+      "stock": {
+        "name": "Stock"
+      },
+      "supply": {
+        "name": "Supply"
+      },
+      "next_dose": {
+        "name": "Next dose"
+      },
+      "open_doses": {
+        "name": "Open doses"
+      }
+    }
+  },
+  "services": {
+    "confirm_dose": {
+      "name": "Confirm dose",
+      "description": "Records an open or missed dose as taken. Without a dose ID exactly one dose must be open.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Any PILLE entity of the person."
+        },
+        "dose_id": {
+          "name": "Dose ID",
+          "description": "Found in the attributes of the \"Open doses\" sensor."
+        }
+      }
+    },
+    "skip_dose": {
+      "name": "Skip dose",
+      "description": "Records a dose as skipped, the stock stays the same.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Any PILLE entity of the person."
+        },
+        "dose_id": {
+          "name": "Dose ID",
+          "description": "Found in the attributes of the \"Open doses\" sensor."
+        }
+      }
+    },
+    "undo_dose": {
+      "name": "Undo dose",
+      "description": "Takes back a confirmation and corrects the stock. Without a dose ID the person's last one.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Any PILLE entity of the person."
+        },
+        "dose_id": {
+          "name": "Dose ID",
+          "description": "Found in the attributes of the \"Open doses\" sensor."
+        }
+      }
+    },
+    "set_stock": {
+      "name": "Set stock",
+      "description": "Corrects the stock by hand, for example after a new package.",
+      "fields": {
+        "medication": {
+          "name": "Medication",
+          "description": "Any PILLE entity of the medication."
+        },
+        "amount": {
+          "name": "New stock",
+          "description": "The total amount, not the change."
+        }
+      }
+    },
+    "get_log": {
+      "name": "Get log",
+      "description": "Returns the intake log with real names. Only for administrators and the linked user.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Any PILLE entity of the person."
+        },
+        "start": {
+          "name": "From",
+          "description": "Default: 30 days before the end."
+        },
+        "end": {
+          "name": "Until",
+          "description": "Default: now."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "PILLE is not loaded."
+    },
+    "wrong_entity": {
+      "message": "This entity does not belong to a matching person or medication in PILLE."
+    },
+    "no_open_dose": {
+      "message": "No dose is open."
+    },
+    "several_open_doses": {
+      "message": "Several doses are open. Please give the dose ID."
+    },
+    "dose_not_open": {
+      "message": "This dose does not exist or is already done."
+    },
+    "nothing_to_undo": {
+      "message": "There is nothing to undo."
+    }
+  },
+  "issues": {
+    "orphaned_plans": {
+      "title": "Plans without person or medication",
+      "description": "{count} plans refer to a deleted person or medication and no longer remind. Delete or change them in the PILLE settings."
+    }
+  }
+}

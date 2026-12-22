@@ -1,0 +1,45 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "pharmageddon": {
+        "default": "mdi:pill-off"
+      },
+      "low_stock": {
+        "default": "mdi:package-variant"
+      }
+    },
+    "sensor": {
+      "supply": {
+        "default": "mdi:calendar-clock"
+      },
+      "next_dose": {
+        "default": "mdi:clock-outline"
+      },
+      "open_doses": {
+        "default": "mdi:pill"
+      }
+    },
+    "calendar": {
+      "doses": {
+        "default": "mdi:calendar-heart"
+      }
+    }
+  },
+  "services": {
+    "confirm_dose": {
+      "service": "mdi:check"
+    },
+    "skip_dose": {
+      "service": "mdi:debug-step-over"
+    },
+    "undo_dose": {
+      "service": "mdi:undo"
+    },
+    "set_stock": {
+      "service": "mdi:counter"
+    },
+    "get_log": {
+      "service": "mdi:text-box-outline"
+    }
+  }
+}
