@@ -125,6 +125,9 @@ pytest
 ruff check . && ruff format --check .
 ```
 
+Neue Version: `version` in `custom_components/pille/manifest.json` erhöhen. Nach dem Merge
+auf `main` veröffentlicht GitHub das passende Release von selbst.
+
 Tests und Beispiele enthalten nur erfundene Personen und Medikamente. Bitte auch in
 Issues keine echten Namen, Medikamente oder Protokolle posten.
 
