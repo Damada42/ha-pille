@@ -1,0 +1,42 @@
+confirm_dose: &dose
+  fields:
+    person:
+      selector:
+        entity:
+          filter:
+            integration: pille
+    dose_id:
+      selector:
+        text:
+skip_dose: *dose
+undo_dose: *dose
+set_stock:
+  fields:
+    medication:
+      required: true
+      selector:
+        entity:
+          filter:
+            integration: pille
+    amount:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100000
+          step: any
+          mode: box
+get_log:
+  fields:
+    person:
+      required: true
+      selector:
+        entity:
+          filter:
+            integration: pille
+    start:
+      selector:
+        datetime:
+    end:
+      selector:
+        datetime:

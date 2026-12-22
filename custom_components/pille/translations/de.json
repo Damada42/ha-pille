@@ -1,0 +1,360 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PILLE einrichten",
+        "description": "PILLE erinnert, zählt und grantelt. Es ist kein Medizinprodukt und darf nicht deine einzige Absicherung sein: Fällt Home Assistant, Netz oder Handy aus, bleibt die Erinnerung aus. Dosierungen legen Arzt oder Apotheke fest.\n\nLege danach zuerst eine Person, dann ein Medikament und zuletzt einen Einnahmeplan an."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "PILLE ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Abstände",
+        "data": {
+          "snooze_minutes": "„Später“ erinnert nach",
+          "repeat_minutes": "Eskalation wiederholt alle",
+          "missed_after_hours": "Als verpasst werten nach",
+          "alarm_chain_minutes": "Auf weiteren Wecker warten bis"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "person": {
+      "entry_type": "Person",
+      "initiate_flow": {
+        "user": "Person hinzufügen",
+        "reconfigure": "Person ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Person",
+          "description": "Wer nimmt etwas ein, und auf welche Handys kommen die Meldungen?",
+          "data": {
+            "name": "Name",
+            "notify": "Handys",
+            "alarm_sensor": "Wecker-Sensor (nur Android)",
+            "ha_user": "Home-Assistant-Benutzer",
+            "show_on_lock_screen": "Inhalt am Sperrbildschirm zeigen"
+          },
+          "data_description": {
+            "notify": "Handys mit der Home Assistant Companion App.",
+            "alarm_sensor": "Der Sensor „Next alarm“ der Companion App. In der App sollte nur die Wecker-App erlaubt sein.",
+            "ha_user": "Dieser Benutzer darf neben Administratoren das Protokoll der Person abrufen."
+          }
+        },
+        "reconfigure": {
+          "title": "Person",
+          "description": "Wer nimmt etwas ein, und auf welche Handys kommen die Meldungen?",
+          "data": {
+            "name": "Name",
+            "notify": "Handys",
+            "alarm_sensor": "Wecker-Sensor (nur Android)",
+            "ha_user": "Home-Assistant-Benutzer",
+            "show_on_lock_screen": "Inhalt am Sperrbildschirm zeigen"
+          },
+          "data_description": {
+            "notify": "Handys mit der Home Assistant Companion App.",
+            "alarm_sensor": "Der Sensor „Next alarm“ der Companion App. In der App sollte nur die Wecker-App erlaubt sein.",
+            "ha_user": "Dieser Benutzer darf neben Administratoren das Protokoll der Person abrufen."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Bitte einen Namen angeben.",
+        "notify_required": "Bitte mindestens ein Handy wählen."
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
+    },
+    "medication": {
+      "entry_type": "Medikament",
+      "initiate_flow": {
+        "user": "Medikament hinzufügen",
+        "reconfigure": "Medikament ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Medikament",
+          "data": {
+            "name": "Name",
+            "strength": "Stärke, zum Beispiel 10 mg",
+            "display_name": "Anzeigename in Home Assistant",
+            "prescription": "Verschreibungspflichtig",
+            "unit": "Einheit",
+            "package_size": "Packungsgröße",
+            "min_stock": "Mindestbestand",
+            "initial_stock": "Aktueller Bestand"
+          },
+          "data_description": {
+            "display_name": "Sensoren und Kalender zeigen nur diesen Namen. Leer lassen für einen neutralen Namen wie „Medikament 1“.",
+            "prescription": "Nur rezeptfreie Medikamente dürfen sich mehrere Personen teilen.",
+            "min_stock": "Darunter wird das Medikament markiert."
+          }
+        },
+        "reconfigure": {
+          "title": "Medikament",
+          "data": {
+            "name": "Name",
+            "strength": "Stärke, zum Beispiel 10 mg",
+            "display_name": "Anzeigename in Home Assistant",
+            "prescription": "Verschreibungspflichtig",
+            "unit": "Einheit",
+            "package_size": "Packungsgröße",
+            "min_stock": "Mindestbestand"
+          },
+          "data_description": {
+            "display_name": "Sensoren und Kalender zeigen nur diesen Namen. Leer lassen für einen neutralen Namen wie „Medikament 1“.",
+            "prescription": "Nur rezeptfreie Medikamente dürfen sich mehrere Personen teilen.",
+            "min_stock": "Darunter wird das Medikament markiert."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Bitte einen Namen angeben.",
+        "prescription_shared": "Verschreibungspflichtige Medikamente gehören genau einer Person. Lege für die zweite Person einen eigenen Eintrag an."
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
+    },
+    "plan": {
+      "entry_type": "Einnahmeplan",
+      "initiate_flow": {
+        "user": "Einnahmeplan hinzufügen",
+        "reconfigure": "Einnahmeplan ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Einnahmeplan",
+          "description": "Trage nur ein, was Arzt, Apotheke oder Packungsbeilage vorgeben. PILLE prüft keine Dosierung.",
+          "data": {
+            "person": "Person",
+            "medication": "Medikament",
+            "dose": "Dosis je Einnahme",
+            "rhythm": "Rhythmus",
+            "timing": "Uhrzeit",
+            "escalation": "Eskalation: hartnäckig wiederholen",
+            "loud": "Wiederholung klingelt trotz Lautlos"
+          },
+          "data_description": {
+            "dose": "In der Einheit des Medikaments, Bruchteile sind erlaubt.",
+            "loud": "Nur mit Eskalation. Gilt laut Doku nicht bei Local Push."
+          }
+        },
+        "reconfigure": {
+          "title": "Einnahmeplan",
+          "description": "Trage nur ein, was Arzt, Apotheke oder Packungsbeilage vorgeben. PILLE prüft keine Dosierung.",
+          "data": {
+            "person": "Person",
+            "medication": "Medikament",
+            "dose": "Dosis je Einnahme",
+            "rhythm": "Rhythmus",
+            "timing": "Uhrzeit",
+            "escalation": "Eskalation: hartnäckig wiederholen",
+            "loud": "Wiederholung klingelt trotz Lautlos"
+          },
+          "data_description": {
+            "dose": "In der Einheit des Medikaments, Bruchteile sind erlaubt.",
+            "loud": "Nur mit Eskalation. Gilt laut Doku nicht bei Local Push."
+          }
+        },
+        "details": {
+          "title": "Tage und Uhrzeiten",
+          "data": {
+            "weekdays": "Wochentage",
+            "interval_days": "Alle x Tage",
+            "start_date": "Beginn",
+            "end_date": "Ende",
+            "times": "Uhrzeiten",
+            "alarm_minutes": "Minuten nach dem Wecker",
+            "alarm_from": "Wecker zählt ab",
+            "alarm_to": "Wecker zählt bis",
+            "alarm_latest": "Spätestens erinnern um"
+          },
+          "data_description": {
+            "times": "Aus der Liste wählen oder als HH:MM eintippen.",
+            "alarm_minutes": "Es zählt das letzte Läuten, auch beim Schlummern.",
+            "alarm_latest": "Ohne Wecker kommt die Erinnerung zu dieser Zeit."
+          }
+        }
+      },
+      "error": {
+        "prescription_shared": "Verschreibungspflichtige Medikamente gehören genau einer Person. Lege für die zweite Person einen eigenen Eintrag an.",
+        "no_alarm_sensor": "Diese Person hat keinen Wecker-Sensor.",
+        "weekday_required": "Bitte mindestens einen Wochentag wählen.",
+        "end_before_start": "Das Ende liegt vor dem Beginn.",
+        "invalid_time": "Bitte Uhrzeiten als HH:MM angeben, zum Beispiel 08:30.",
+        "time_required": "Bitte mindestens eine Uhrzeit angeben.",
+        "window_empty": "Das Ende des Zeitfensters muss nach dem Anfang liegen.",
+        "latest_before_window": "Die Spätestens-Zeit muss nach dem Anfang des Zeitfensters liegen."
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert.",
+        "person_and_medication_first": "Lege zuerst eine Person und ein Medikament an."
+      }
+    }
+  },
+  "selector": {
+    "rhythm": {
+      "options": {
+        "daily": "Täglich",
+        "weekdays": "Bestimmte Wochentage",
+        "interval": "Alle x Tage"
+      }
+    },
+    "timing": {
+      "options": {
+        "fixed": "Feste Uhrzeiten",
+        "alarm": "Nach dem Handywecker (Android)"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "mon": "Montag",
+        "tue": "Dienstag",
+        "wed": "Mittwoch",
+        "thu": "Donnerstag",
+        "fri": "Freitag",
+        "sat": "Samstag",
+        "sun": "Sonntag"
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "pharmageddon": {
+        "name": "Pharmageddon"
+      },
+      "low_stock": {
+        "name": "Bestand niedrig"
+      }
+    },
+    "calendar": {
+      "doses": {
+        "name": "Einnahmen"
+      }
+    },
+    "sensor": {
+      "stock": {
+        "name": "Bestand"
+      },
+      "supply": {
+        "name": "Reichweite"
+      },
+      "next_dose": {
+        "name": "Nächste Einnahme"
+      },
+      "open_doses": {
+        "name": "Offene Einnahmen"
+      }
+    }
+  },
+  "services": {
+    "confirm_dose": {
+      "name": "Einnahme bestätigen",
+      "description": "Bucht eine offene oder verpasste Dosis als genommen. Ohne Dosis-ID muss genau eine Dosis offen sein.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Eine beliebige PILLE-Entität der Person."
+        },
+        "dose_id": {
+          "name": "Dosis-ID",
+          "description": "Steht in den Attributen des Sensors „Offene Einnahmen“."
+        }
+      }
+    },
+    "skip_dose": {
+      "name": "Einnahme auslassen",
+      "description": "Vermerkt eine Dosis als ausgelassen, der Bestand bleibt gleich.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Eine beliebige PILLE-Entität der Person."
+        },
+        "dose_id": {
+          "name": "Dosis-ID",
+          "description": "Steht in den Attributen des Sensors „Offene Einnahmen“."
+        }
+      }
+    },
+    "undo_dose": {
+      "name": "Einnahme zurücknehmen",
+      "description": "Nimmt eine Bestätigung zurück und korrigiert den Bestand. Ohne Dosis-ID die letzte der Person.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Eine beliebige PILLE-Entität der Person."
+        },
+        "dose_id": {
+          "name": "Dosis-ID",
+          "description": "Steht in den Attributen des Sensors „Offene Einnahmen“."
+        }
+      }
+    },
+    "set_stock": {
+      "name": "Bestand setzen",
+      "description": "Korrigiert den Bestand von Hand, zum Beispiel nach einer neuen Packung.",
+      "fields": {
+        "medication": {
+          "name": "Medikament",
+          "description": "Eine beliebige PILLE-Entität des Medikaments."
+        },
+        "amount": {
+          "name": "Neuer Bestand",
+          "description": "Gesamtmenge, nicht die Änderung."
+        }
+      }
+    },
+    "get_log": {
+      "name": "Protokoll abrufen",
+      "description": "Liefert das Einnahmeprotokoll mit echten Namen. Nur für Administratoren und den verknüpften Benutzer.",
+      "fields": {
+        "person": {
+          "name": "Person",
+          "description": "Eine beliebige PILLE-Entität der Person."
+        },
+        "start": {
+          "name": "Von",
+          "description": "Standard: 30 Tage vor dem Ende."
+        },
+        "end": {
+          "name": "Bis",
+          "description": "Standard: jetzt."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "PILLE ist nicht geladen."
+    },
+    "wrong_entity": {
+      "message": "Diese Entität gehört zu keiner passenden Person oder keinem passenden Medikament in PILLE."
+    },
+    "no_open_dose": {
+      "message": "Es ist keine Dosis offen."
+    },
+    "several_open_doses": {
+      "message": "Es sind mehrere Dosen offen. Bitte die Dosis-ID angeben."
+    },
+    "dose_not_open": {
+      "message": "Diese Dosis gibt es nicht oder sie ist schon erledigt."
+    },
+    "nothing_to_undo": {
+      "message": "Es gibt nichts zurückzunehmen."
+    }
+  },
+  "issues": {
+    "orphaned_plans": {
+      "title": "Einnahmepläne ohne Person oder Medikament",
+      "description": "{count} Einnahmepläne verweisen auf eine gelöschte Person oder ein gelöschtes Medikament und erinnern nicht mehr. Lösche oder ändere sie in den Einstellungen von PILLE."
+    }
+  }
+}
