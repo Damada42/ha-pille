@@ -64,6 +64,7 @@ def medication(sid: str = TESTOMED, **data: Any) -> dict[str, Any]:
         c.CONF_PACKAGE_SIZE: 30,
         c.CONF_PRESCRIPTION: False,
         c.CONF_MIN_STOCK: 3,
+        c.CONF_BUFFER_DAYS: 0,
         c.CONF_INITIAL_STOCK: 10,
     } | data
     return subentry(c.SUBENTRY_MEDICATION, sid, values[c.CONF_DISPLAY_NAME], values)
@@ -96,6 +97,20 @@ def alarm_plan(**data: Any) -> dict[str, Any]:
         }
         | data
     )
+
+
+DOCTOR = "doctor_muster"
+
+
+def doctor(sid: str = DOCTOR, **data: Any) -> dict[str, Any]:
+    """Return a doctor who takes orders by mail."""
+    values = {
+        c.CONF_NAME: "Dr. Muster",
+        c.CONF_METHOD: "mail",
+        c.CONF_EMAIL: "ordination@example.com",
+        c.CONF_LEAD_DAYS: 5,
+    } | data
+    return subentry(c.SUBENTRY_DOCTOR, sid, values[c.CONF_NAME], values)
 
 
 type Setup = Callable[..., Awaitable[MockConfigEntry]]
@@ -149,17 +164,18 @@ type Clock = Callable[..., Awaitable[None]]
 
 @pytest.fixture
 def clock(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> Clock:
-    """Return a function that moves the clock forward minute by minute."""
+    """Return a function that moves the clock forward, by default every minute."""
 
-    async def _until(hour: int, minute: int = 0, *, days: int = 0) -> None:
+    async def _until(
+        hour: int, minute: int = 0, *, days: int = 0, step: int = 1
+    ) -> None:
         now = datetime.now(VIENNA)
         target = (now + timedelta(days=days)).replace(
             hour=hour, minute=minute, second=0, microsecond=0
         )
         assert target > now
         while (now := datetime.now(VIENNA)) < target:
-            step = min(target - now, timedelta(minutes=1))
-            freezer.tick(step)
+            freezer.tick(min(target - now, timedelta(minutes=step)))
             async_fire_time_changed(hass, datetime.now(VIENNA))
             await hass.async_block_till_done()
 

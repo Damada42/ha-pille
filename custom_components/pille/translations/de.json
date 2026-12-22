@@ -13,14 +13,51 @@
   "options": {
     "step": {
       "init": {
-        "title": "Abstände",
+        "title": "PILLE",
+        "menu_options": {
+          "orders": "Replikator: offene Bestellungen",
+          "settings": "Einstellungen"
+        }
+      },
+      "settings": {
+        "title": "Einstellungen",
         "data": {
           "snooze_minutes": "„Später“ erinnert nach",
           "repeat_minutes": "Eskalation wiederholt alle",
           "missed_after_hours": "Als verpasst werten nach",
-          "alarm_chain_minutes": "Auf weiteren Wecker warten bis"
+          "alarm_chain_minutes": "Auf weiteren Wecker warten bis",
+          "mail_service": "Google-Konto für Bestellmails",
+          "mail_draft": "Nur Entwurf in Gmail anlegen"
+        },
+        "data_description": {
+          "mail_service": "Aus der Integration „Google Mail“. Ohne Konto zeigt PILLE den Text zum Kopieren.",
+          "mail_draft": "Du schickst die Mail dann selbst ab. Die Automatik ist damit aus."
         }
+      },
+      "orders": {
+        "title": "Offene Bestellungen",
+        "data": {
+          "order": "Bestellung"
+        }
+      },
+      "order": {
+        "title": "Bestellung",
+        "description": "{details}",
+        "data": {
+          "step": "Nächster Schritt"
+        }
+      },
+      "received": {
+        "title": "Abgeholt",
+        "description": "Wie viel ist tatsächlich angekommen? Der Bestand steigt um diese Mengen."
       }
+    },
+    "abort": {
+      "no_orders": "Nichts zu bestellen. Der Replikator langweilt sich.",
+      "order_changed": "Die Bestellung hat sich inzwischen geändert. Es wurde nichts gesendet oder gebucht. Bitte noch einmal öffnen.",
+      "order_updated": "Erledigt.",
+      "order_not_sent": "Die Mail wurde nicht gesendet. Prüfe die Adresse und das Google-Konto und gib die Bestellung dann erneut frei.",
+      "order_unknown": "Es ist unklar, ob die Mail gesendet wurde. Sieh im Gesendet-Ordner nach, bevor du noch einmal sendest."
     }
   },
   "config_subentries": {
@@ -113,11 +150,26 @@
             "prescription": "Nur rezeptfreie Medikamente dürfen sich mehrere Personen teilen.",
             "min_stock": "Darunter wird das Medikament markiert."
           }
+        },
+        "reorder": {
+          "title": "Nachbestellen",
+          "description": "Rezeptfreies kommt auf die Einkaufsliste, Verschreibungspflichtiges geht an den Arzt.",
+          "data": {
+            "packages": "Packungen je Bestellung",
+            "buffer_days": "Puffer",
+            "doctor": "Arzt",
+            "automatic": "Automatisch bestellen"
+          },
+          "data_description": {
+            "buffer_days": "So viele Tage soll der Vorrat nach der Vorlaufzeit des Arztes noch reichen.",
+            "automatic": "PILLE schickt die Mail ohne Freigabe an den Arzt, zwischen 08:00 und 20:00 Uhr. Danach musst du die Meldung bestätigen."
+          }
         }
       },
       "error": {
         "name_required": "Bitte einen Namen angeben.",
-        "prescription_shared": "Verschreibungspflichtige Medikamente gehören genau einer Person. Lege für die zweite Person einen eigenen Eintrag an."
+        "prescription_shared": "Verschreibungspflichtige Medikamente gehören genau einer Person. Lege für die zweite Person einen eigenen Eintrag an.",
+        "automatic_needs_mail": "Die Automatik geht nur mit einem Arzt, der Bestellungen per Mail annimmt."
       },
       "abort": {
         "reconfigure_successful": "Gespeichert."
@@ -198,6 +250,78 @@
         "reconfigure_successful": "Gespeichert.",
         "person_and_medication_first": "Lege zuerst eine Person und ein Medikament an."
       }
+    },
+    "doctor": {
+      "entry_type": "Arzt",
+      "initiate_flow": {
+        "user": "Arzt hinzufügen",
+        "reconfigure": "Arzt ändern"
+      },
+      "step": {
+        "user": {
+          "title": "Arzt",
+          "description": "Wie kommst du bei diesem Arzt zu Rezepten?",
+          "data": {
+            "name": "Name",
+            "method": "Bestellweg",
+            "email": "Mailadresse",
+            "phone": "Telefon",
+            "form_url": "Adresse des Formulars",
+            "lead_days": "Vorlaufzeit",
+            "address": "Anschrift",
+            "hours": "Ordinationszeiten",
+            "vacation_from": "Urlaub von",
+            "vacation_to": "Urlaub bis",
+            "subject": "Betreff der Mail",
+            "template": "Text der Mail"
+          },
+          "data_description": {
+            "name": "Steht so auch in der Anrede, zum Beispiel „Dr. Muster“.",
+            "form_url": "PILLE zeigt nur den Link und die Texte zum Kopieren. Ausfüllen musst du selbst.",
+            "lead_days": "So lange dauert es von der Bestellung bis zum Rezept. Urlaub kommt dazu.",
+            "template": "Platzhalter: arzt, personen und medikamente, jeweils in geschweiften Klammern. Die Liste der Medikamente muss vorkommen."
+          }
+        },
+        "reconfigure": {
+          "title": "Arzt",
+          "description": "Wie kommst du bei diesem Arzt zu Rezepten?",
+          "data": {
+            "name": "Name",
+            "method": "Bestellweg",
+            "email": "Mailadresse",
+            "phone": "Telefon",
+            "form_url": "Adresse des Formulars",
+            "lead_days": "Vorlaufzeit",
+            "address": "Anschrift",
+            "hours": "Ordinationszeiten",
+            "vacation_from": "Urlaub von",
+            "vacation_to": "Urlaub bis",
+            "subject": "Betreff der Mail",
+            "template": "Text der Mail"
+          },
+          "data_description": {
+            "name": "Steht so auch in der Anrede, zum Beispiel „Dr. Muster“.",
+            "form_url": "PILLE zeigt nur den Link und die Texte zum Kopieren. Ausfüllen musst du selbst.",
+            "lead_days": "So lange dauert es von der Bestellung bis zum Rezept. Urlaub kommt dazu.",
+            "template": "Platzhalter: arzt, personen und medikamente, jeweils in geschweiften Klammern. Die Liste der Medikamente muss vorkommen."
+          }
+        }
+      },
+      "error": {
+        "name_required": "Bitte einen Namen angeben.",
+        "email_required": "Für diesen Bestellweg fehlt die Mailadresse.",
+        "phone_required": "Für diesen Bestellweg fehlt die Telefonnummer.",
+        "form_required": "Für diesen Bestellweg fehlt die Adresse des Formulars.",
+        "invalid_email": "Das ist keine einzelne gültige Mailadresse.",
+        "invalid_url": "Bitte eine vollständige Webadresse angeben.",
+        "vacation_incomplete": "Bitte Anfang und Ende des Urlaubs angeben.",
+        "end_before_start": "Das Ende liegt vor dem Beginn.",
+        "unknown_placeholder": "Diesen Platzhalter gibt es nicht. Erlaubt sind arzt, personen und medikamente.",
+        "medication_missing": "Der Platzhalter für die Medikamente fehlt."
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
     }
   },
   "selector": {
@@ -223,6 +347,28 @@
         "fri": "Freitag",
         "sat": "Samstag",
         "sun": "Sonntag"
+      }
+    },
+    "step": {
+      "options": {
+        "approve_mail": "Freigeben und Mail jetzt senden",
+        "approve_draft": "Freigeben und Entwurf in Gmail anlegen",
+        "approve_copy": "Freigeben, ich sende den Text selbst",
+        "approve_phone": "Freigeben, ich rufe an",
+        "approve_form": "Freigeben, ich fülle das Formular aus",
+        "approve": "Freigeben",
+        "confirm": "Bestellung bestätigen",
+        "requested": "Ist angefordert",
+        "ready": "Rezept ist da",
+        "received": "Abgeholt oder gekauft",
+        "cancel": "Abbrechen (holt keine gesendete Mail zurück)"
+      }
+    },
+    "method": {
+      "options": {
+        "mail": "Mail",
+        "phone": "Telefon",
+        "form": "Formular im Web"
       }
     }
   },
@@ -252,6 +398,31 @@
       },
       "open_doses": {
         "name": "Offene Einnahmen"
+      },
+      "order_status": {
+        "name": "Bestellstatus",
+        "state": {
+          "none": "Keine Bestellung",
+          "problem": "Problem",
+          "due": "Zu bestellen",
+          "approved": "Freigegeben",
+          "requested": "Angefordert",
+          "ready": "Rezept da"
+        }
+      },
+      "open_orders": {
+        "name": "Replikator"
+      }
+    },
+    "button": {
+      "order_requested": {
+        "name": "Angefordert"
+      },
+      "order_ready": {
+        "name": "Rezept da"
+      },
+      "order_received": {
+        "name": "Wie bestellt abgeholt"
       }
     }
   },
@@ -329,6 +500,28 @@
           "description": "Standard: jetzt."
         }
       }
+    },
+    "get_orders": {
+      "name": "Bestellungen abrufen",
+      "description": "Liefert offene Bestellungen mit echten Namen und dem Text. Nur für Administratoren und verknüpfte Benutzer."
+    },
+    "update_order": {
+      "name": "Bestellung weiterführen",
+      "description": "Führt eine Bestellung einen Schritt weiter. Beim Freigeben geht die Mail hinaus, wenn der Arzt Mails annimmt.",
+      "fields": {
+        "order_id": {
+          "name": "Bestell-ID",
+          "description": "Aus der Aktion „Bestellungen abrufen“."
+        },
+        "step": {
+          "name": "Schritt",
+          "description": "Welche Schritte gerade möglich sind, steht bei der Bestellung."
+        },
+        "revision": {
+          "name": "Textstand",
+          "description": "Nur zum Freigeben. Belegt, dass genau der abgerufene Text freigegeben wird."
+        }
+      }
     }
   },
   "exceptions": {
@@ -349,6 +542,18 @@
     },
     "nothing_to_undo": {
       "message": "Es gibt nichts zurückzunehmen."
+    },
+    "order_unknown": {
+      "message": "Diese offene Bestellung gibt es nicht."
+    },
+    "revision_required": {
+      "message": "Zum Freigeben fehlt der Textstand aus „Bestellungen abrufen“."
+    },
+    "step_not_possible": {
+      "message": "Dieser Schritt ist nicht möglich, oder der Text hat sich geändert."
+    },
+    "order_not_sent": {
+      "message": "Freigegeben, aber der Versand ist fehlgeschlagen oder unklar."
     }
   },
   "issues": {

@@ -110,6 +110,7 @@ async def test_complete_setup_through_the_ui(
             c.CONF_MIN_STOCK: 5,
             c.CONF_INITIAL_STOCK: 12.5,
         },
+        {c.CONF_PACKAGES: 1, c.CONF_BUFFER_DAYS: 0, c.CONF_AUTOMATIC: False},
     )
     # Without a display name nothing in Home Assistant reveals the medication.
     assert result["title"] == "Medikament 1"
@@ -177,7 +178,8 @@ async def test_changing_a_medication_keeps_the_stock(
         c.CONF_PACKAGE_SIZE: 50,
         c.CONF_MIN_STOCK: 9.5,
     }
-    result = await change(hass, entry, TESTOMED, values)
+    reorder = {c.CONF_PACKAGES: 1, c.CONF_BUFFER_DAYS: 0, c.CONF_AUTOMATIC: False}
+    result = await change(hass, entry, TESTOMED, values, reorder)
     assert result["reason"] == "reconfigure_successful"
     assert entry.subentries[TESTOMED].title == "Medikament 1"
     assert hass.states.get(STOCK).state == "9.0"
@@ -253,7 +255,12 @@ async def test_options_apply(
         c.OPT_REPEAT_MINUTES: 30,
         c.OPT_MISSED_AFTER_HOURS: 1,
     }
-    await hass.config_entries.options.async_configure(result["flow_id"], options)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], options | {c.OPT_MAIL_DRAFT: False}
+    )
     await hass.async_block_till_done()
     await clock(12)
     assert len(pushes) == 3

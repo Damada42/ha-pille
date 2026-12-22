@@ -16,7 +16,12 @@ from .store import PilleStore
 type PilleConfigEntry = ConfigEntry[PilleManager]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.SENSOR,
+]
 ISSUE_ORPHANED_PLANS = "orphaned_plans"
 
 
@@ -55,7 +60,8 @@ async def _async_reload(hass: HomeAssistant, entry: PilleConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: PilleConfigEntry) -> bool:
-    """Stop the engine."""
+    """Stop the engine, but let a mail on its way finish."""
+    await entry.runtime_data.replicator.async_finish_sending()
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

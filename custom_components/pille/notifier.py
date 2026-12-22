@@ -20,11 +20,36 @@ VERB_TAKEN = "TAKEN"
 VERB_SNOOZE = "SNOOZE"
 VERB_SKIPPED = "SKIPPED"
 
+VERB_ORDER_KNOWN = "ORDER_KNOWN"
+VERB_ORDER_REQUESTED = "ORDER_REQUESTED"
+VERB_ORDER_READY = "ORDER_READY"
+VERB_ORDER_RECEIVED = "ORDER_RECEIVED"
+
 QUIET_SECONDS = 30
+PILLE_PAGE = "/config/integrations/integration/pille"
+
+
+def button(verb: str, target: str, title: str) -> dict[str, str]:
+    """Return a button that reports back to PILLE."""
+    return {"action": f"{ACTION_PREFIX}:{verb}:{target}", "title": title}
+
+
+def dose_buttons(dose_id: str) -> list[dict[str, str]]:
+    """Return the buttons of a reminder."""
+    return [
+        button(VERB_TAKEN, dose_id, texts.BUTTON_TAKEN),
+        button(VERB_SNOOZE, dose_id, texts.BUTTON_SNOOZE),
+        button(VERB_SKIPPED, dose_id, texts.BUTTON_SKIPPED),
+    ]
+
+
+def open_button() -> dict[str, str]:
+    """Return the button that opens PILLE in the app."""
+    return {"action": "URI", "title": texts.BUTTON_VIEW, "uri": PILLE_PAGE}
 
 
 def parse_action(action: Any) -> tuple[str, str] | None:
-    """Split the action of a pressed button into verb and dose id."""
+    """Split the action of a pressed button into verb and target."""
     if not isinstance(action, str):
         return None
     prefix, _, rest = action.partition(":")
@@ -52,7 +77,7 @@ class Notifier:
         text: texts.Text,
         tag: str,
         *,
-        dose_id: str | None = None,
+        buttons: list[dict[str, str]] | None = None,
         loud: bool = False,
         quiet: bool = False,
         still_valid: Callable[[], bool] = lambda: True,
@@ -77,15 +102,8 @@ class Notifier:
                 "timeout": QUIET_SECONDS,
                 "push": {"interruption-level": "passive"},
             }
-        if dose_id:
-            data["actions"] = [
-                {"action": f"{ACTION_PREFIX}:{verb}:{dose_id}", "title": title}
-                for verb, title in (
-                    (VERB_TAKEN, texts.BUTTON_TAKEN),
-                    (VERB_SNOOZE, texts.BUTTON_SNOOZE),
-                    (VERB_SKIPPED, texts.BUTTON_SKIPPED),
-                )
-            ]
+        if buttons:
+            data["actions"] = buttons
         await self._send(
             person.notify,
             {"title": text.title, "message": text.message, "data": data},

@@ -40,3 +40,25 @@ get_log:
     end:
       selector:
         datetime:
+get_orders:
+update_order:
+  fields:
+    order_id:
+      required: true
+      selector:
+        text:
+    step:
+      required: true
+      selector:
+        select:
+          translation_key: step
+          options:
+            - approve
+            - confirm
+            - requested
+            - ready
+            - received
+            - cancel
+    revision:
+      selector:
+        text:

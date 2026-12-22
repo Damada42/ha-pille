@@ -26,7 +26,9 @@ Medikament, Dosis und Uhrzeit stehen trotzdem immer klar im Titel.
 - Verschreibungspflichtige Medikamente gehören genau einer Person, rezeptfreie dürfen
   geteilt werden.
 
-Nachbestellen (Arzt, Vorlagen, Mail) ist noch nicht enthalten.
+- **Replikator**: meldet rechtzeitig, was nachzubestellen ist, und schreibt die Mail an den
+  Arzt. Hinaus geht sie erst nach deiner Freigabe. Rezeptfreies kommt als
+  Einkaufserinnerung.
 
 ## Installation
 
@@ -53,12 +55,39 @@ Home Assistant neu starten.
 ### Einrichten
 
 1. Unter **Einstellungen > Geräte & Dienste > Integration hinzufügen** PILLE wählen.
-2. In dieser Reihenfolge anlegen: Person, Medikament, Einnahmeplan.
+2. In dieser Reihenfolge anlegen: Person, Arzt (nur für Rezepte), Medikament,
+   Einnahmeplan.
 
 Für die Wecker-Kopplung in der Android-App den Sensor „Next alarm“ einschalten und dort
 nur die Wecker-App erlauben. Er kennt nur den nächsten Wecker, daher hat jeder
 Wecker-Plan eine feste Spätestens-Zeit. iPhones liefern diesen Sensor nicht, feste
 Uhrzeiten funktionieren auch dort.
+
+## Nachbestellen
+
+Eine Bestellung wird fällig, wenn der Vorrat nur noch für Vorlaufzeit plus Puffer reicht
+oder der Mindestbestand unterschritten ist. Urlaub des Arztes zählt zur Vorlaufzeit.
+Fällige Medikamente desselben Arztes landen in einer gemeinsamen Bestellung.
+
+Unter **PILLE > Konfigurieren > Replikator** siehst du den fertigen Text und gibst ihn
+frei. Danach meldest du „Rezept da“ und „Abgeholt“, am Handy oder in Home Assistant. Erst
+beim Abholen steigt der Bestand.
+
+| Bestellweg | Was nach der Freigabe passiert |
+| --- | --- |
+| Mail mit Google-Konto | PILLE sendet die Mail oder legt auf Wunsch nur einen Entwurf an |
+| Mail ohne Google-Konto | Du kopierst den Text in dein Mailprogramm |
+| Telefon, Formular | Du rufst an oder füllst das Formular aus, PILLE zeigt Nummer, Link und Text |
+
+Für den Versand die Integration
+[Google Mail](https://www.home-assistant.io/integrations/google_mail/) einrichten und das
+Konto unter **PILLE > Konfigurieren > Einstellungen** wählen.
+
+**Automatik:** Pro Medikament einschaltbar und standardmäßig aus. PILLE sendet dann
+ohne Freigabe, zwischen 08:00 und 20:00 Uhr und frühestens 10 Minuten nachdem die
+Bestellung fällig wurde. Die Meldung darüber musst du bestätigen, sonst wiederholt sie sich
+bis zu 4 Stunden lang. Gesendet wird jede Bestellung nur einmal, auch wenn der Versand
+scheitert. Einen neuen Versuch startet immer ein Mensch.
 
 ## Aktionen
 
@@ -69,6 +98,8 @@ Uhrzeiten funktionieren auch dort.
 | `pille.undo_dose` | Bestätigung zurücknehmen, Bestand korrigieren |
 | `pille.set_stock` | Bestand setzen, zum Beispiel nach einer neuen Packung |
 | `pille.get_log` | Computerlogbuch mit echten Namen, nur für Administratoren und den verknüpften Benutzer |
+| `pille.get_orders` | Offene Bestellungen mit Text, nur für Administratoren und verknüpfte Benutzer |
+| `pille.update_order` | Bestellung freigeben oder weiterführen, mit denselben Rechten |
 
 ## Datenschutz
 
@@ -79,6 +110,7 @@ Uhrzeiten funktionieren auch dort.
 - Der Push enthält den echten Namen. Er läuft über Google oder Apple, außer die App
   nutzt Local Push. Am Sperrbildschirm ist der Inhalt auf Android standardmäßig
   verborgen.
+- Bestellmails enthalten Namen und Medikamente und gehen über Google an den Arzt.
 - Das Debug-Log von Home Assistant selbst kann Push-Texte enthalten.
 - Home Assistant trennt Rechte kaum nach Benutzern: Wer angemeldet ist, sieht die
   Sensoren. Das gilt auch für KI-Zugänge wie einen MCP-Server. Vor echten Daten

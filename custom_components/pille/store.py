@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .models import Dose
+from .models import Dose, Order
 
 STORAGE_VERSION = 1
 
@@ -35,6 +35,11 @@ class PilleData:
     plans: dict[str, PlanState] = field(default_factory=dict)
     rings: dict[str, list[datetime]] = field(default_factory=dict)
     warned: dict[str, str] = field(default_factory=dict)
+    orders: dict[str, Order] = field(default_factory=dict)
+    # Cancelled orders come back only after this moment.
+    order_pause: dict[str, datetime] = field(default_factory=dict)
+    # Already ordered automatically. Until the stock recovered, a person decides.
+    automatic_used: set[str] = field(default_factory=set)
 
     def as_dict(self) -> dict[str, Any]:
         """Return a JSON friendly dict."""
@@ -55,6 +60,11 @@ class PilleData:
                 for key, rings in self.rings.items()
             },
             "warned": dict(self.warned),
+            "orders": [order.as_dict() for order in self.orders.values()],
+            "order_pause": {
+                key: until.isoformat() for key, until in self.order_pause.items()
+            },
+            "automatic_used": sorted(self.automatic_used),
         }
 
     @classmethod
@@ -81,6 +91,15 @@ class PilleData:
                 for key, rings in data["rings"].items()
             },
             warned=data["warned"],
+            # Missing in files written before version 0.3.
+            orders={
+                order["id"]: Order.from_dict(order) for order in data.get("orders", ())
+            },
+            order_pause={
+                key: datetime.fromisoformat(until)
+                for key, until in data.get("order_pause", {}).items()
+            },
+            automatic_used=set(data.get("automatic_used", ())),
         )
 
 

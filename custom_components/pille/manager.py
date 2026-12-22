@@ -18,8 +18,16 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
 from . import const as c, schedule, texts
-from .models import Dose, DoseStatus, Medication, Person, Plan, Timing
-from .notifier import VERB_SKIPPED, VERB_SNOOZE, VERB_TAKEN, Notifier, parse_action
+from .models import Doctor, Dose, DoseStatus, Medication, Person, Plan, Timing
+from .notifier import (
+    VERB_SKIPPED,
+    VERB_SNOOZE,
+    VERB_TAKEN,
+    Notifier,
+    dose_buttons,
+    parse_action,
+)
+from .replicator import Replicator
 from .store import PilleData, PilleStore, PlanState
 
 _LOGGER = logging.getLogger(__name__)
@@ -53,6 +61,7 @@ class PilleManager:
         self.persons: dict[str, Person] = {}
         self.medications: dict[str, Medication] = {}
         plans: list[Plan] = []
+        doctors: dict[str, Doctor] = {}
         for sid, subentry in entry.subentries.items():
             if subentry.subentry_type == c.SUBENTRY_PERSON:
                 self.persons[sid] = Person.from_config(sid, subentry.data)
@@ -60,6 +69,8 @@ class PilleManager:
                 self.medications[sid] = Medication.from_config(sid, subentry.data)
             elif subentry.subentry_type == c.SUBENTRY_PLAN:
                 plans.append(Plan.from_config(sid, subentry.data))
+            elif subentry.subentry_type == c.SUBENTRY_DOCTOR:
+                doctors[sid] = Doctor.from_config(sid, subentry.data)
         # Deleting a person or medication leaves its plans behind.
         self.orphaned_plans = [p.id for p in plans if not self._is_complete(p)]
         self.plans = {p.id: p for p in plans if self._is_complete(p)}
@@ -69,6 +80,7 @@ class PilleManager:
         self._repeat = timedelta(minutes=options[c.OPT_REPEAT_MINUTES])
         self._missed_after = timedelta(hours=options[c.OPT_MISSED_AFTER_HOURS])
         self._alarm_chain = timedelta(minutes=options[c.OPT_ALARM_CHAIN_MINUTES])
+        self.replicator = Replicator(self, doctors, options)
 
     def _is_complete(self, plan: Plan) -> bool:
         return plan.person_id in self.persons and plan.medication_id in self.medications
@@ -77,6 +89,21 @@ class PilleManager:
     def tz(self) -> tzinfo:
         """Return the time zone of the household."""
         return dt_util.get_default_time_zone()
+
+    @staticmethod
+    def now() -> datetime:
+        """Return the current time in UTC."""
+        return dt_util.utcnow()
+
+    @property
+    def escalation_interval(self) -> timedelta:
+        """Return how long to wait before repeating a message."""
+        return self._repeat
+
+    @property
+    def escalation_limit(self) -> timedelta:
+        """Return when to stop repeating."""
+        return self._missed_after
 
     # Setup
 
@@ -131,6 +158,7 @@ class PilleManager:
         for dose in self.open_doses():
             if dose.plan_id not in self.plans:
                 self._close(dose, DoseStatus.MISSED, now)
+        self.replicator.restore(now)
 
     @callback
     def async_add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
@@ -207,6 +235,12 @@ class PilleManager:
         upcoming = self._next(self.medication_plans(medication_id))
         return upcoming is not None and stock < self.plans[upcoming.plan_id].dose
 
+    def is_needed(self, medication_id: str) -> bool:
+        """Return if any dose is open or still to come."""
+        if self._reserved(medication_id):
+            return True
+        return self._next(self.medication_plans(medication_id)) is not None
+
     def _reserved(self, medication_id: str) -> Decimal:
         return sum(
             (d.amount for d in self.open_doses() if d.medication_id == medication_id),
@@ -234,20 +268,20 @@ class PilleManager:
         self._close(dose, DoseStatus.TAKEN, now)
         if dose.notified:
             # Its own tag, so that clearing the reminder cannot remove it.
-            self._push(
+            self.push(
                 dose.person_id,
-                texts.taken(dose, self.tz, person=self._label(dose.person_id)),
+                texts.taken(dose, self.tz, person=self.label(dose.person_id)),
                 f"{dose.id}_taken",
                 quiet=True,
                 still_valid=lambda: dose.status is DoseStatus.TAKEN,
             )
         if dose.booked < dose.amount and dose.medication_id in self.medications:
-            self._push(
+            self.push(
                 dose.person_id,
                 texts.stock_mismatch(self.medications[dose.medication_id]),
                 f"pille_stock_{dose.medication_id}",
             )
-        await self._async_changed(now)
+        await self.async_changed(now)
         return True
 
     async def async_skip(self, dose_id: str) -> bool:
@@ -257,7 +291,7 @@ class PilleManager:
             return False
         now = dt_util.utcnow()
         self._close(dose, DoseStatus.SKIPPED, now)
-        await self._async_changed(now)
+        await self.async_changed(now)
         return True
 
     async def async_snooze(self, dose_id: str) -> bool:
@@ -268,7 +302,7 @@ class PilleManager:
         now = dt_util.utcnow()
         dose.next_notify = now + self._snooze
         self._clear(dose)
-        await self._async_changed(now)
+        await self.async_changed(now)
         return True
 
     async def async_undo(self, dose_id: str) -> bool:
@@ -292,7 +326,7 @@ class PilleManager:
             dose.status = DoseStatus.OPEN
             dose.closed_at = None
             dose.next_notify = now + self._snooze
-        await self._async_changed(now)
+        await self.async_changed(now)
         return True
 
     async def async_set_stock(self, medication_id: str, amount: Decimal) -> None:
@@ -301,7 +335,11 @@ class PilleManager:
         self._move_stock(
             medication_id, amount - self.stock(medication_id), "corrected", now
         )
-        await self._async_changed(now)
+        await self.async_changed(now)
+
+    def book_received(self, medication_id: str, amount: Decimal, now: datetime) -> None:
+        """Add what was picked up or bought. The caller reports the change."""
+        self._move_stock(medication_id, amount, "received", now)
 
     def last_closed(self, person_id: str) -> Dose | None:
         """Return the dose a person reacted to last."""
@@ -326,6 +364,8 @@ class PilleManager:
             await self.async_snooze(dose_id)
         elif verb == VERB_SKIPPED:
             await self.async_skip(dose_id)
+        else:
+            await self.replicator.async_button(verb, dose_id)
 
     # Wake-up alarm
 
@@ -380,11 +420,11 @@ class PilleManager:
                 self._remind(dose, now)
                 changed = True
 
-        if changed:
-            await self._async_changed(now)
-        else:
-            self._recalculate()
-            self._tell_listeners()
+        self._recalculate()
+        if self.replicator.refresh(now) or changed:
+            self._warn_about_stock()
+            await self.async_save()
+        self._tell_listeners()
 
     def _due_occurrences(self, now: datetime) -> list[schedule.Occurrence]:
         tz = self.tz
@@ -456,9 +496,9 @@ class PilleManager:
         dose.next_notify = None
         if now - dose.due < MAX_MISSED_PUSH:
             # Same tag: this replaces the reminder and its buttons.
-            self._push(
+            self.push(
                 dose.person_id,
-                texts.missed(dose, self.tz, person=self._label(dose.person_id)),
+                texts.missed(dose, self.tz, person=self.label(dose.person_id)),
                 dose.id,
                 still_valid=lambda: dose.status is DoseStatus.MISSED,
             )
@@ -471,13 +511,13 @@ class PilleManager:
             now,
             low_stock=self.is_low(dose.medication_id),
             name=self.persons[dose.person_id].name,
-            shared=self._label(dose.person_id) is not None,
+            shared=self.label(dose.person_id) is not None,
         )
-        self._push(
+        self.push(
             dose.person_id,
             text,
             dose.id,
-            dose_id=dose.id,
+            buttons=dose_buttons(dose.id),
             loud=plan.escalation and plan.loud and dose.notified > 0,
             still_valid=lambda: dose.is_open,
         )
@@ -506,11 +546,16 @@ class PilleManager:
                 }
             )
 
-    async def _async_changed(self, now: datetime) -> None:
+    async def async_changed(self, now: datetime) -> None:
         """Update everything that depends on the data and write it to disk."""
         self._recalculate()
+        self.replicator.refresh(now)
         self._warn_about_stock()
         self._tell_listeners()
+        await self.async_save()
+
+    async def async_save(self) -> None:
+        """Write the data to disk now."""
         await self._store.save(self.data)
 
     def _recalculate(self) -> None:
@@ -546,14 +591,17 @@ class PilleManager:
             self.data.warned[medication.id] = level
             if level == before or before == WARNED_EMPTY:
                 continue
+            if level == WARNED_LOW and self.replicator.is_announced(medication.id):
+                # The message about ordering says the same.
+                continue
             for person_id in {
                 plan.person_id for plan in self.medication_plans(medication.id)
             }:
-                self._push(person_id, text, f"pille_stock_{medication.id}")
+                self.push(person_id, text, f"pille_stock_{medication.id}")
 
     # Push
 
-    def _label(self, person_id: str) -> str | None:
+    def label(self, person_id: str) -> str | None:
         """Return the name if the person shares a phone with somebody."""
         if (person := self.persons.get(person_id)) is None:
             return None
@@ -563,13 +611,19 @@ class PilleManager:
         )
         return person.name if shared else None
 
-    def _push(self, person_id: str, text: texts.Text, tag: str, **kwargs: Any) -> None:
+    def push(self, person_id: str, text: texts.Text, tag: str, **kwargs: Any) -> None:
+        """Send a message to all phones of a person."""
         if person := self.persons.get(person_id):
             self._background(self._notifier.send(person, text, tag, **kwargs))
 
     def _clear(self, dose: Dose) -> None:
-        if dose.notified and (person := self.persons.get(dose.person_id)):
-            self._background(self._notifier.clear(person, dose.id))
+        if dose.notified:
+            self.clear_push(dose.person_id, dose.id)
+
+    def clear_push(self, person_id: str, tag: str) -> None:
+        """Remove a message from all phones of a person."""
+        if person := self.persons.get(person_id):
+            self._background(self._notifier.clear(person, tag))
 
     def _background(self, coroutine: Coroutine[Any, Any, None]) -> None:
         self.hass.async_create_task(coroutine, "pille push", eager_start=False)
