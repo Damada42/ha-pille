@@ -229,15 +229,15 @@
   "entity": {
     "binary_sensor": {
       "pharmageddon": {
-        "name": "Pharmageddon"
+        "name": "Red alert"
       },
       "low_stock": {
-        "name": "Low stock"
+        "name": "Yellow alert"
       }
     },
     "calendar": {
       "doses": {
-        "name": "Doses"
+        "name": "Computer's log"
       }
     },
     "sensor": {
@@ -313,7 +313,7 @@
       }
     },
     "get_log": {
-      "name": "Get log",
+      "name": "Get the computer's log",
       "description": "Returns the intake log with real names. Only for administrators and the linked user.",
       "fields": {
         "person": {

@@ -181,7 +181,7 @@ async def test_changing_a_medication_keeps_the_stock(
     assert result["reason"] == "reconfigure_successful"
     assert entry.subentries[TESTOMED].title == "Medikament 1"
     assert hass.states.get(STOCK).state == "9.0"
-    assert hass.states.get("binary_sensor.medikament_1_low_stock").state == "on"
+    assert hass.states.get("binary_sensor.medikament_1_yellow_alert").state == "on"
 
 
 @pytest.mark.parametrize(
@@ -338,14 +338,14 @@ async def test_calendar_shows_log_and_plan(
         "calendar",
         "get_events",
         {
-            "entity_id": "calendar.anna_muster_doses",
+            "entity_id": "calendar.anna_muster_computer_s_log",
             "start_date_time": start,
             "end_date_time": start + timedelta(days=2),
         },
         blocking=True,
         return_response=True,
     )
-    events = result["calendar.anna_muster_doses"]["events"]
+    events = result["calendar.anna_muster_computer_s_log"]["events"]
     assert [event["summary"] for event in events] == [
         "Medikament 1: 1 Tablette (genommen um 08:00 Uhr)",
         "Medikament 1: 1 Tablette",
