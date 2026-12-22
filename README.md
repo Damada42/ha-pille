@@ -2,8 +2,10 @@
 
 **P**enetranter **I**nformant **L**ebenswichtiger **L**angzeit-**E**innahmen: eine
 Custom Integration für Home Assistant, die an Medikamente erinnert und den Bestand
-mitzählt. Der Tonfall stammt vom grantigen Bordarzt, Medikament, Dosis und Uhrzeit
-stehen trotzdem immer klar im Titel.
+mitzählt. Der Tonfall ist der eines gewissen Schiffsarztes, grantig, aber fürsorglich.
+Medikament, Dosis und Uhrzeit stehen trotzdem immer klar im Titel.
+
+> „Verdammt, Anna, die Tablette schluckt sich nicht von selbst!“
 
 > PILLE ist kein Medizinprodukt. Es prüft keine Dosierung und gibt keine
 > Empfehlungen. Was einzunehmen ist, sagen Arzt, Apotheke und Packungsbeilage, auch
@@ -16,8 +18,11 @@ stehen trotzdem immer klar im Titel.
   Wochentagen oder alle x Tage, zu festen Uhrzeiten oder x Minuten nach dem Handywecker.
 - Push über die Companion App mit „Genommen“, „Später“ und „Ausgelassen“.
 - Eskalation pro Plan: wiederholt die Meldung hartnäckig, höchstens 4 Stunden lang.
-- Bestand und Reichweite je Medikament. Unter dem Mindestbestand wird es markiert.
-- Kalender je Person und `binary_sensor.pharmageddon`, falls der Vorrat leer ist.
+- Bestand und Reichweite je Medikament. **Alarmstufe Gelb** heißt: unter dem
+  Mindestbestand.
+- **Alarmstufe Rot** (`binary_sensor.pharmageddon`): Ein Medikament reicht nicht mehr
+  für die nächste Dosis.
+- **Computerlogbuch**: Kalender je Person mit geplanten und erledigten Einnahmen.
 - Verschreibungspflichtige Medikamente gehören genau einer Person, rezeptfreie dürfen
   geteilt werden.
 
@@ -63,7 +68,7 @@ Uhrzeiten funktionieren auch dort.
 | `pille.skip_dose` | Dosis als ausgelassen vermerken |
 | `pille.undo_dose` | Bestätigung zurücknehmen, Bestand korrigieren |
 | `pille.set_stock` | Bestand setzen, zum Beispiel nach einer neuen Packung |
-| `pille.get_log` | Protokoll mit echten Namen, nur für Administratoren und den verknüpften Benutzer |
+| `pille.get_log` | Computerlogbuch mit echten Namen, nur für Administratoren und den verknüpften Benutzer |
 
 ## Datenschutz
 
@@ -90,3 +95,8 @@ ruff check . && ruff format --check .
 
 Tests und Beispiele enthalten nur erfundene Personen und Medikamente. Bitte auch in
 Issues keine echten Namen, Medikamente oder Protokolle posten.
+
+## Hinweis
+
+PILLE ist ein inoffizielles Fanprojekt ohne Verbindung zu Star Trek oder dessen
+Rechteinhabern.

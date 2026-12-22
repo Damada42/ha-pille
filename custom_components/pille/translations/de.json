@@ -229,15 +229,15 @@
   "entity": {
     "binary_sensor": {
       "pharmageddon": {
-        "name": "Pharmageddon"
+        "name": "Alarmstufe Rot"
       },
       "low_stock": {
-        "name": "Bestand niedrig"
+        "name": "Alarmstufe Gelb"
       }
     },
     "calendar": {
       "doses": {
-        "name": "Einnahmen"
+        "name": "Computerlogbuch"
       }
     },
     "sensor": {
@@ -313,7 +313,7 @@
       }
     },
     "get_log": {
-      "name": "Protokoll abrufen",
+      "name": "Computerlogbuch abrufen",
       "description": "Liefert das Einnahmeprotokoll mit echten Namen. Nur für Administratoren und den verknüpften Benutzer.",
       "fields": {
         "person": {

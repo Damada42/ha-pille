@@ -35,6 +35,7 @@ REMINDER = "Testomed 10 mg: 1 Tablette, 08:00 Uhr"
 REPEAT = "Offen: Testomed 10 mg, 1 Tablette, 08:00 Uhr"
 MISSED = "Verpasst: Testomed 10 mg, 08:00 Uhr"
 CLEAR = "clear_notification"
+CONFIRMED = "Genommen: Testomed 10 mg, 1 Tablette, 08:00 Uhr"
 
 
 def value(hass: HomeAssistant, entity_id: str) -> str:
@@ -61,11 +62,11 @@ async def test_taken_is_booked_exactly_once(
     await press(hass, reminder, SNOOZE)
     assert value(hass, STOCK) == "9.0"
     assert value(hass, OPEN) == "0"
-    assert titles(pushes) == [REMINDER, CLEAR]
+    assert titles(pushes) == [REMINDER, CLEAR, CONFIRMED]
     assert pushes[1].data["data"]["tag"] == reminder.data["data"]["tag"]
 
     await clock(20)
-    assert len(pushes) == 2
+    assert len(pushes) == 3
 
 
 async def test_skip_and_snooze_keep_the_stock(
@@ -166,7 +167,7 @@ async def test_low_then_empty(
     hass: HomeAssistant, setup: Setup, pushes: list[ServiceCall], clock: Clock
 ) -> None:
     await setup(person(), medication(**{c.CONF_INITIAL_STOCK: 3}), plan())
-    low = "binary_sensor.medikament_1_low_stock"
+    low = "binary_sensor.medikament_1_yellow_alert"
     assert value(hass, low) == "off"
     assert value(hass, "binary_sensor.pharmageddon") == "off"
 
@@ -178,11 +179,11 @@ async def test_low_then_empty(
 
     pushes.clear()
     await clock(8, days=1)
-    assert pushes[0].data["message"].endswith("Bestand niedrig.")
+    assert pushes[0].data["message"].endswith("Alarmstufe Gelb: Bestand niedrig.")
     await press(hass, pushes[0], TAKEN)
     # One tablet left for the next dose: low, but not empty.
     assert value(hass, "binary_sensor.pharmageddon") == "off"
-    assert titles(pushes) == [REMINDER, CLEAR]
+    assert titles(pushes) == [REMINDER, CLEAR, CONFIRMED]
 
     pushes.clear()
     await clock(8, days=1)
@@ -308,7 +309,7 @@ async def test_reminder_follows_the_last_ring(
     # Neither the latest time nor another alarm ask again today.
     await set_alarm(hass, "2026-01-12T08:00:00+00:00")
     await clock(20)
-    assert titles(pushes) == [REMINDER, CLEAR]
+    assert titles(pushes) == [REMINDER, CLEAR, CONFIRMED]
 
 
 async def test_alarm_switched_off_or_stuck_uses_the_latest_time(
@@ -370,3 +371,58 @@ async def test_catching_up_is_limited(
     assert {dose.status for dose in doses} == {"missed"}
     assert titles(pushes) == [MISSED]
     assert entry.runtime_data.stock(TESTOMED) == 10
+
+
+async def test_the_doctor_speaks(
+    hass: HomeAssistant, setup: Setup, pushes: list[ServiceCall], clock: Clock
+) -> None:
+    await setup(person(), medication(), plan(**{c.CONF_ESCALATION: True}))
+    await clock(8, 10)
+    assert [call.data["message"] for call in pushes] == [
+        "Ich bin Arzt und kein Wecker! Aber es ist 08:00 Uhr.",
+        "Verdammt, Anna, die Tablette schluckt sich nicht von selbst!",
+    ]
+    await press(hass, pushes[1], TAKEN)
+    confirmation = pushes[-1].data
+    assert confirmation["message"] == "Faszinierend. Er hat auf mich gehört."
+    # Quiet, gone after a while, and not removed together with the reminder.
+    assert confirmation["data"]["importance"] == "low"
+    assert confirmation["data"]["timeout"] == 30
+    assert confirmation["data"]["tag"] != pushes[-2].data["data"]["tag"]
+
+
+@pytest.mark.parametrize(
+    ("unit", "amount", "message"),
+    [
+        ("Kapsel", 2, "Verdammt, Anna, die Kapseln schlucken sich nicht von selbst!"),
+        ("Hub", 1, "Verdammt, Anna, das erledigt sich nicht von selbst!"),
+    ],
+)
+async def test_only_what_is_swallowed_gets_swallowed(
+    hass: HomeAssistant,
+    setup: Setup,
+    pushes: list[ServiceCall],
+    clock: Clock,
+    unit: str,
+    amount: int,
+    message: str,
+) -> None:
+    await setup(
+        person(),
+        medication(**{c.CONF_UNIT: unit}),
+        plan(**{c.CONF_ESCALATION: True, c.CONF_DOSE: amount}),
+    )
+    await clock(8, 10)
+    assert pushes[1].data["message"] == message
+
+
+async def test_a_late_reminder_does_not_claim_a_wrong_time(
+    hass: HomeAssistant, setup: Setup, pushes: list[ServiceCall], clock: Clock
+) -> None:
+    entry = await setup(person(), medication(), plan())
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await clock(9)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert titles(pushes) == [REMINDER]
+    assert "es ist" not in pushes[0].data["message"].replace("Es ist so weit", "")

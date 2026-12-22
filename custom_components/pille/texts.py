@@ -26,24 +26,30 @@ _PLURALS = {
     "Beutel": "Beutel",
 }
 
-_REMINDER = (
-    "Ich bin Arzt, kein Wecker. Erledigen und Knopf drücken.",
+# Only these units are certain to be swallowed.
+_SWALLOWED = {"Tablette", "Kapsel"}
+
+_REMINDER_LATE = (
+    "Ich bin Arzt und kein Wecker! Erledigen und Knopf drücken.",
     "Es ist so weit. Nein, du kannst das nicht mit mir ausdiskutieren.",
     "Meine Krankenstation, meine Regeln. Erledigen, bestätigen, weitermachen.",
 )
 _REPEAT = (
-    "Ich frage noch einmal. Ich habe Zeit, und ich bin stur.",
+    "Verdammt, {name}, ich bin Arzt und keine Warteschleife!",
+    "Ich frage noch einmal, {name}. Ich habe Zeit, und ich bin stur.",
     "Immer noch nichts. Ignorieren ist keine anerkannte Therapie.",
-    "Du liest das, ich weiß es. Der Knopf ist direkt darunter.",
+    "Du liest das, {name}, ich weiß es. Der Knopf ist direkt darunter.",
 )
+TAKEN = "Faszinierend. Er hat auf mich gehört."
 MISSED = (
     "Nicht eigenmächtig nachholen. Bei Fragen Arzt oder Apotheke anrufen, "
     "die sind auch netter als ich."
 )
-LOW = "Ich kann viel, aber Tabletten herbeireden gehört nicht dazu."
-EMPTY = "Pharmageddon. Genau davor habe ich gewarnt."
+LOW = "Alarmstufe Gelb. Ich bin Arzt und kein Apotheker, kümmere dich um Nachschub."
+EMPTY = "Alarmstufe Rot. Er ist leer, Jim."
 STOCK_MISMATCH = (
-    "Laut meinen Büchern war nicht genug da. Zähl nach und korrigiere den Bestand."
+    "Laut meinem Computerlogbuch war nicht genug da. "
+    "Zähl nach und korrigiere den Bestand."
 )
 
 
@@ -81,19 +87,49 @@ def _clock(moment: datetime, tz: tzinfo) -> str:
     return f"{moment.astimezone(tz):%H:%M} Uhr"
 
 
-def reminder(dose: Dose, tz: tzinfo, *, low_stock: bool, person: str | None) -> Text:
-    """Return the text for a due dose. `person` is set on shared phones."""
+def _second_reminder(dose: Dose, name: str) -> str:
+    if dose.unit not in _SWALLOWED:
+        return f"Verdammt, {name}, das erledigt sich nicht von selbst!"
+    if dose.amount > 1:
+        units = plural(dose.unit)
+        return f"Verdammt, {name}, die {units} schlucken sich nicht von selbst!"
+    return f"Verdammt, {name}, die {dose.unit} schluckt sich nicht von selbst!"
+
+
+def reminder(
+    dose: Dose, tz: tzinfo, now: datetime, *, low_stock: bool, name: str, shared: bool
+) -> Text:
+    """Return the text for a due dose. Shared phones show the name in the title."""
     what = dose.medication_name
     quantity = format_quantity(dose.amount, dose.unit)
+    clock = _clock(dose.due, tz)
     if dose.notified:
-        title = f"Offen: {what}, {quantity}, {_clock(dose.due, tz)}"
-        message = _pick(_REPEAT, dose)
+        title = f"Offen: {what}, {quantity}, {clock}"
     else:
-        title = f"{what}: {quantity}, {_clock(dose.due, tz)}"
-        message = _pick(_REMINDER, dose)
+        title = f"{what}: {quantity}, {clock}"
+    # The first name is enough to be scolded.
+    first_name = name.split()[0]
+    if dose.notified == 1:
+        message = _second_reminder(dose, first_name)
+    elif dose.notified:
+        message = _pick(_REPEAT, dose).format(name=first_name)
+    elif _clock(now, tz) == clock:
+        message = f"Ich bin Arzt und kein Wecker! Aber es ist {clock}."
+    else:
+        message = _pick(_REMINDER_LATE, dose)
     if low_stock:
-        message += " Bestand niedrig."
-    return Text(_for(person) + title, message)
+        message += " Alarmstufe Gelb: Bestand niedrig."
+    return Text(_for(name if shared else None) + title, message)
+
+
+def taken(dose: Dose, tz: tzinfo, *, person: str | None) -> Text:
+    """Return the text after a dose was confirmed."""
+    quantity = format_quantity(dose.amount, dose.unit)
+    return Text(
+        f"{_for(person)}Genommen: {dose.medication_name}, {quantity}, "
+        f"{_clock(dose.due, tz)}",
+        TAKEN,
+    )
 
 
 def missed(dose: Dose, tz: tzinfo, *, person: str | None) -> Text:

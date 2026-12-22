@@ -20,6 +20,8 @@ VERB_TAKEN = "TAKEN"
 VERB_SNOOZE = "SNOOZE"
 VERB_SKIPPED = "SKIPPED"
 
+QUIET_SECONDS = 30
+
 
 def parse_action(action: Any) -> tuple[str, str] | None:
     """Split the action of a pressed button into verb and dose id."""
@@ -52,6 +54,7 @@ class Notifier:
         *,
         dose_id: str | None = None,
         loud: bool = False,
+        quiet: bool = False,
         still_valid: Callable[[], bool] = lambda: True,
     ) -> None:
         """Send a notification to all phones of a person."""
@@ -66,6 +69,14 @@ class Notifier:
         }
         if loud:
             data["push"] = {"sound": {"name": "default", "critical": 1, "volume": 1.0}}
+        if quiet:
+            # Makes no sound. Android removes it after a while, iOS cannot do that.
+            data |= {
+                "channel": "PILLE leise",
+                "importance": "low",
+                "timeout": QUIET_SECONDS,
+                "push": {"interruption-level": "passive"},
+            }
         if dose_id:
             data["actions"] = [
                 {"action": f"{ACTION_PREFIX}:{verb}:{dose_id}", "title": title}

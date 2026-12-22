@@ -232,6 +232,15 @@ class PilleManager:
         dose.booked = min(stock, dose.amount)
         self._move_stock(dose.medication_id, -dose.booked, "taken", now, dose.id)
         self._close(dose, DoseStatus.TAKEN, now)
+        if dose.notified:
+            # Its own tag, so that clearing the reminder cannot remove it.
+            self._push(
+                dose.person_id,
+                texts.taken(dose, self.tz, person=self._label(dose.person_id)),
+                f"{dose.id}_taken",
+                quiet=True,
+                still_valid=lambda: dose.status is DoseStatus.TAKEN,
+            )
         if dose.booked < dose.amount and dose.medication_id in self.medications:
             self._push(
                 dose.person_id,
@@ -459,8 +468,10 @@ class PilleManager:
         text = texts.reminder(
             dose,
             self.tz,
+            now,
             low_stock=self.is_low(dose.medication_id),
-            person=self._label(dose.person_id),
+            name=self.persons[dose.person_id].name,
+            shared=self._label(dose.person_id) is not None,
         )
         self._push(
             dose.person_id,
