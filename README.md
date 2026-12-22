@@ -27,11 +27,28 @@ Nachbestellen (Arzt, Vorlagen, Mail) ist noch nicht enthalten.
 
 Voraussetzung: Home Assistant ab 2026.10 und die Companion App auf den Handys.
 
-1. Den Ordner `custom_components/pille` nach `/config/custom_components/pille` kopieren.
-   Aus einem privaten Repository kann HACS nicht installieren.
-2. Home Assistant neu starten.
-3. Unter **Einstellungen > Geräte & Dienste > Integration hinzufügen** PILLE wählen.
-4. In dieser Reihenfolge anlegen: Person, Medikament, Einnahmeplan.
+### Über den Marketplace (früher HACS)
+
+[![Repository in Home Assistant öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Damada42&repository=ha-pille&category=integration)
+
+1. Den Knopf oben drücken. Oder im Marketplace **Über einen GitHub-Link hinzufügen**
+   wählen, `https://github.com/Damada42/ha-pille` eintragen und als Typ
+   **Integration** nehmen. In HACS vor Home Assistant 2026.11 heißt der Punkt
+   **Benutzerdefinierte Repositories** (drei Punkte oben rechts).
+   Der Marketplace verlangt dafür einmalig eine Verbindung zu GitHub.
+2. PILLE installieren und Home Assistant neu starten.
+
+Updates erscheinen danach ebenfalls dort.
+
+### Von Hand
+
+Den Ordner `custom_components/pille` nach `/config/custom_components/pille` kopieren und
+Home Assistant neu starten.
+
+### Einrichten
+
+1. Unter **Einstellungen > Geräte & Dienste > Integration hinzufügen** PILLE wählen.
+2. In dieser Reihenfolge anlegen: Person, Medikament, Einnahmeplan.
 
 Für die Wecker-Kopplung in der Android-App den Sensor „Next alarm“ einschalten und dort
 nur die Wecker-App erlauben. Er kennt nur den nächsten Wecker, daher hat jeder
@@ -71,4 +88,5 @@ pytest
 ruff check . && ruff format --check .
 ```
 
-Tests und Beispiele enthalten nur erfundene Personen und Medikamente.
+Tests und Beispiele enthalten nur erfundene Personen und Medikamente. Bitte auch in
+Issues keine echten Namen, Medikamente oder Protokolle posten.
