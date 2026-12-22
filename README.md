@@ -1,5 +1,7 @@
 # PILLE
 
+![PILLE: Penetranter Informant Lebenswichtiger Langzeit-Einnahmen](https://raw.githubusercontent.com/Damada42/ha-pille/main/docs/banner.png)
+
 **P**enetranter **I**nformant **L**ebenswichtiger **L**angzeit-**E**innahmen: eine
 Custom Integration für Home Assistant, die an Medikamente erinnert und den Bestand
 mitzählt. Der Tonfall ist der eines gewissen Schiffsarztes, grantig, aber fürsorglich.
