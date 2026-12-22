@@ -1,0 +1,40 @@
+name: Release
+
+# The Marketplace shows version numbers only for releases, otherwise commit hashes.
+# Merging a new version in manifest.json to main publishes the matching release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - custom_components/pille/manifest.json
+      - .github/workflows/release.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the version from the manifest
+        run: |
+          set -euo pipefail
+          manifest="repos/$GH_REPO/contents/custom_components/pille/manifest.json?ref=$GITHUB_SHA"
+          version=$(gh api -H "Accept: application/vnd.github.raw+json" "$manifest" | jq -er .version)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected version in manifest.json"
+            exit 1
+          fi
+          releases=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name')
+          if grep -qxF "v$version" <<< "$releases"; then
+            echo "v$version is already published."
+            exit 0
+          fi
+          gh release create "v$version" --target "$GITHUB_SHA" --title "PILLE $version" --generate-notes
